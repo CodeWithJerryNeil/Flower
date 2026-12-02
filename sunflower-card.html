@@ -230,7 +230,7 @@
     opacity: 0; transition: none; animation: none;
   }
   /* its own fade-in (not the lines' transition): iPhone Safari skips a transition on an element that is already animating */
-  .p-letter.go .line.wrap-btn { animation: btnIn .8s ease 3.7s both, nudge 2.4s ease-in-out 5.5s infinite; }
+  .p-letter.go .line.wrap-btn { animation: btnIn .8s ease 3.2s both, nudge 2.4s ease-in-out 5s infinite; }
   @keyframes btnIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @keyframes nudgeX { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
   .pager {
@@ -274,10 +274,10 @@
   @keyframes smoke { 0% { opacity: 0; transform: none; } 20% { opacity: .8; } 100% { opacity: 0; transform: translateY(-30px) scale(1.5); } }
 
   /* page 4: letter */
-  .p-letter { justify-content: center; padding: 8cqi 9cqi 9cqi; }
+  .p-letter { justify-content: center; padding: 9cqi 10cqi 10cqi; }
   .letter { font-family: var(--font-hand); color: var(--ink); }
-  .letter .line { margin: 0 0 1.8cqi; font-size: 5.7cqi; line-height: 1.2; opacity: 0; text-wrap: pretty; }
-  .letter .line.dear { font-size: 7.6cqi; font-weight: 700; }
+  .letter .line { margin: 0 0 2.2cqi; font-size: 6.6cqi; line-height: 1.22; opacity: 0; text-wrap: pretty; }
+  .letter .line.dear { font-size: 8.4cqi; font-weight: 700; }
   .letter .line.sign { font-weight: 700; color: var(--ink-soft); margin-top: 3cqi; }
   /* keyframes (not transitions) so iPhone Safari plays them: lines drift up into focus one after another */
   .go .line { animation: inkIn 1s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(var(--i) * .5s + .2s); }
@@ -404,11 +404,10 @@
           <div class="letter">
             <p class="line dear" style="--i:0">Dear Hajie,</p>
             <p class="line" style="--i:1">Happy birthday! 🌻</p>
-            <p class="line" style="--i:2">I hope this year brings you genuine happiness, beautiful opportunities, and countless little reasons to smile. May you continue to grow, bloom, and find joy in the simplest things.</p>
-            <p class="line" style="--i:3">Keep being the wonderful person you are, and never forget how much light you bring to the people around you.</p>
-            <p class="line" style="--i:4">I hope to see you soon. Until then, take care and keep smiling.</p>
-            <p class="line sign" style="--i:5">Wishing you the loveliest birthday! 🐝</p>
-            <button class="open-btn wrap-btn line" id="wrapBtn" type="button" style="--i:6">Wrap it up 🎁</button>
+            <p class="line" style="--i:2">I hope this year brings you genuine happiness and countless little reasons to smile. Never forget how much light you bring to the people around you.</p>
+            <p class="line" style="--i:3">I hope to see you soon. Until then, take care and keep smiling.</p>
+            <p class="line sign" style="--i:4">Wishing you the loveliest birthday! 🐝</p>
+            <button class="open-btn wrap-btn line" id="wrapBtn" type="button" style="--i:5">Wrap it up 🎁</button>
           </div>
         </div>
 
