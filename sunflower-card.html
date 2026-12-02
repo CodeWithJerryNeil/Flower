@@ -1,13 +1,13 @@
 <title>For Hajie</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="A little sunshine just for you: open the card to watch a bouquet of sunflowers bloom.">
+<meta name="description" content="A birthday card for Hajie: open it for a bouquet, a field of sunflowers, a cake and a letter.">
 <meta name="theme-color" content="#eee3d4">
 <meta name="apple-mobile-web-app-title" content="For Hajie">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="For Hajie">
 <meta property="og:title" content="For Hajie">
 <meta name="twitter:title" content="For Hajie">
-<meta property="og:description" content="Open the card to watch a bouquet of sunflowers bloom.">
+<meta property="og:description" content="Happy birthday, Hajie! Open the card for a field of sunflowers.">
 <meta property="og:image" content="https://codewithjerryneil.github.io/Flower/dist/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Marcellus&family=Nunito+Sans:wght@400;600&display=swap">
 <style>
-  /* Layout: one sunlit room, one card in the middle; the cover swings open and the bouquet unwraps inside. */
+  /* Layout: one sunlit room, one card in the middle; the cover swings open and the pages turn like a book. */
   :root {
     --room: #eee3d4;          /* warm beige wall, like the photo */
     --room-glow: #fff6e6;     /* window light */
@@ -76,6 +76,8 @@
   }
   @keyframes beams { from { transform: translateX(-3%); opacity: .55; } to { transform: translateX(3%); opacity: .9; } }
   #pollen { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+  /* the sunflower field grows behind the card */
+  #field { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 
   /* ---------- card ---------- */
   .stage { perspective: 1800px; position: relative; z-index: 2; }
@@ -86,25 +88,95 @@
     max-width: 100%;
     transform-style: preserve-3d;
     transition: transform 1.4s cubic-bezier(.3, .8, .25, 1);
+    container-type: inline-size;
   }
   .inside, .cover {
     position: absolute; inset: 0;
     border-radius: 6px;
   }
   .inside {
-    background:
-      radial-gradient(ellipse 70% 55% at 85% 8%, #fbf3e6 0%, rgba(251, 243, 230, 0) 70%),
-      linear-gradient(180deg, #eadfcf 0%, #e2d3bf 70%, #d9c8b1 100%);
     box-shadow: 0 30px 60px -25px rgba(80, 55, 25, .45), 0 2px 6px rgba(80, 55, 25, .15);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+    perspective: 1600px;
+    touch-action: none;
+    user-select: none; -webkit-user-select: none;
   }
   .inside::after { /* faint fold line where the cover hinges */
-    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 18px;
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 18px; z-index: 4;
     background: linear-gradient(90deg, rgba(120, 95, 60, .12), rgba(120, 95, 60, 0));
     pointer-events: none;
   }
+  /* pages: stacked sheets; the top one turns away like a book page */
+  .page {
+    position: absolute; inset: 0; border-radius: 6px; overflow: hidden;
+    display: flex; flex-direction: column;
+    background:
+      radial-gradient(ellipse 70% 55% at 85% 8%, #fbf3e6 0%, rgba(251, 243, 230, 0) 70%),
+      linear-gradient(180deg, #eadfcf 0%, #e2d3bf 70%, #d9c8b1 100%);
+    visibility: hidden;
+    transform-origin: left center;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  }
+  .page.current { visibility: visible; z-index: 2; }
+  .page.turn-out, .page.turn-in { visibility: visible; z-index: 3; }
+  .page.turn-out { animation: turnPage .85s cubic-bezier(.5, .05, .3, 1) both; }
+  .page.turn-in { animation: turnPage .85s cubic-bezier(.5, .05, .3, 1) reverse both; }
+  @keyframes turnPage {
+    0% { transform: none; opacity: 1; }
+    70% { opacity: 1; }
+    100% { transform: rotateY(-118deg); opacity: 0; }
+  }
+  .card.ready .inside { cursor: pointer; }
+  .next-hint {
+    position: absolute; right: 4cqi; bottom: 2.5cqi; z-index: 5;
+    font: 700 8cqi/1 var(--font-display); color: #b07800;
+    opacity: 0; transition: opacity .5s ease; pointer-events: none;
+  }
+  .card.ready .next-hint { opacity: .85; animation: nudgeX 1.6s ease-in-out infinite; }
+  @keyframes nudgeX { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+  .pager {
+    position: absolute; left: 0; right: 0; top: calc(100% + 14px);
+    display: flex; justify-content: center; gap: 7px;
+    opacity: 0; transition: opacity .6s ease; pointer-events: none;
+  }
+  .card-open-state .pager { opacity: 1; transition-delay: 1s; }
+  .pager i { width: 7px; height: 7px; border-radius: 4px; background: rgba(59, 44, 30, .22); transition: width .4s ease, background .4s ease; }
+  .pager i.on { width: 20px; background: #c98a00; }
+
+  /* page 2: happy birthday */
+  .p-bday { align-items: center; justify-content: center; text-align: center; padding: 8cqi; gap: 2cqi; }
+  .eyebrow { font: 600 3cqi/1.2 var(--font-ui); letter-spacing: .22em; text-transform: uppercase; color: #a06a00; }
+  .bday { margin: 0; font: 400 15cqi/0.98 var(--font-display); color: var(--ink); letter-spacing: .01em; }
+  .bday .w { display: block; }
+  .name { font: 700 26cqi/1 var(--font-hand); color: #c98a00; text-shadow: 0 .6cqi 0 rgba(120, 70, 0, .14); margin-top: 1cqi; }
+  .name span { display: inline-block; }
+  .p-bday .sub { margin: 2cqi 0 0; font: 500 6.4cqi/1.2 var(--font-hand); color: var(--ink-soft); text-wrap: balance; }
+  .p-bday .eyebrow, .p-bday .w, .name span, .p-bday .sub { opacity: 0; }
+  .go .eyebrow { animation: fadeUp .7s ease .1s both; }
+  .go .w { animation: dropIn .8s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(var(--i) * .22s + .3s); }
+  .go .name span { animation: popIn .6s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(var(--i) * .09s + .9s); }
+  .go .sub { animation: fadeUp .8s ease 1.6s both; }
+  @keyframes dropIn { from { opacity: 0; transform: translateY(-40%) rotate(-5deg); } to { opacity: 1; transform: none; } }
+  @keyframes popIn { from { opacity: 0; transform: scale(.2) rotate(-14deg); } to { opacity: 1; transform: none; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* page 3: cake */
+  .p-cake { align-items: center; }
+  .cake { flex: 1 1 auto; min-height: 0; width: 100%; display: block; padding: 6cqi 4cqi 0; }
+  .cake-msg { margin: 0; padding: 0 8cqi 8cqi; font: 700 6.6cqi/1.2 var(--font-hand); color: var(--ink); text-align: center; text-wrap: balance; }
+  .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker .17s ease-in-out infinite alternate; }
+  @keyframes flicker { from { transform: scale(1, 1) rotate(-2deg); } to { transform: scale(.9, 1.1) rotate(2deg); } }
+  .cake.out .flame { animation: none; opacity: 0; transform: scale(.2); transition: opacity .25s ease, transform .25s ease; }
+  .smoke { opacity: 0; }
+  .cake.out .smoke { transform-box: fill-box; transform-origin: 50% 100%; animation: smoke 1.8s ease-out forwards; }
+  @keyframes smoke { 0% { opacity: 0; transform: none; } 20% { opacity: .8; } 100% { opacity: 0; transform: translateY(-30px) scale(1.5); } }
+
+  /* page 4: letter */
+  .p-letter { justify-content: center; padding: 10cqi 10cqi 12cqi; }
+  .letter { font-family: var(--font-hand); color: var(--ink); }
+  .letter .line { margin: 0 0 2.2cqi; font-size: 6.5cqi; line-height: 1.22; opacity: 0; transform: translateY(6px); text-wrap: pretty; }
+  .letter .line.dear { font-size: 8.5cqi; font-weight: 700; }
+  .letter .line.sign { font-weight: 700; color: var(--ink-soft); margin-top: 4cqi; }
+  .go .line { opacity: 1; transform: none; transition: opacity .8s ease, transform .8s ease; transition-delay: calc(var(--i) * .5s + .2s); }
   .bouquet { flex: 1 1 auto; min-height: 0; width: 100%; display: block; }
   .note {
     flex: 0 0 auto;
@@ -117,7 +189,6 @@
     transition: opacity .45s ease, transform .45s ease;
   }
   .card.bloomed .note { opacity: 1; transform: none; transition-duration: 1.2s; }
-  .card.bloomed .inside { cursor: pointer; }
   .note [contenteditable] { outline: none; border-radius: 4px; }
   .note [contenteditable]:focus-visible { box-shadow: 0 0 0 2px rgba(245, 184, 0, .6); }
   .note .to { font-size: clamp(20px, 5.6vw, 28px); font-weight: 700; line-height: 1.1; }
@@ -224,29 +295,58 @@
 
 <main class="room" id="room">
   <div class="beams" aria-hidden="true"></div>
+  <canvas id="field" aria-hidden="true"></canvas>
   <canvas id="pollen" aria-hidden="true"></canvas>
 
   <div class="stage">
     <div class="card" id="card">
-      <section class="inside" aria-label="Inside of the card">
+      <section class="inside" id="inside" aria-label="Inside of the card">
+        <div class="page p-bouquet current">
         <svg class="bouquet" id="bouquet" viewBox="170 40 1600 1880" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A bouquet of seven sunflowers and purple statice, wrapped in white paper and tied with a black ribbon"></svg>
         <div class="note">
-          <div class="to">For you,</div>
+          <div class="to">For Hajie,</div>
           <div class="msg">may your days be as bright and warm as these sunflowers.</div>
           <div class="from">Have a nice day 🐝</div>
         </div>
+        </div>
+
+        <div class="page p-bday" aria-label="Happy birthday">
+          <div class="eyebrow">today is all about you</div>
+          <h2 class="bday"><span class="w" style="--i:0">Happy</span><span class="w" style="--i:1">Birthday</span></h2>
+          <div class="name" aria-label="Hajie"><span style="--i:0">H</span><span style="--i:1">a</span><span style="--i:2">j</span><span style="--i:3">i</span><span style="--i:4">e</span></div>
+          <p class="sub">A whole field of sunflowers, just for you.</p>
+        </div>
+
+        <div class="page p-cake" aria-label="Birthday cake">
+          <svg class="cake" id="cake" viewBox="20 40 260 245" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A two-tier birthday cake decorated with sunflowers and three lit candles"></svg>
+          <p class="cake-msg" id="cakeMsg">Make a wish, then tap to blow out the candles</p>
+        </div>
+
+        <div class="page p-letter" aria-label="Birthday letter">
+          <div class="letter">
+            <p class="line dear" style="--i:0">Dear Hajie,</p>
+            <p class="line" style="--i:1">Happy birthday! 🌻</p>
+            <p class="line" style="--i:2">I hope this year brings you as much light as you bring to the people around you.</p>
+            <p class="line" style="--i:3">May your days be full of laughter, good food and little moments that make you smile.</p>
+            <p class="line" style="--i:4">Keep growing toward the sun.</p>
+            <p class="line sign" style="--i:5">Have the best birthday 🐝</p>
+          </div>
+        </div>
+
+        <div class="next-hint" aria-hidden="true">›</div>
       </section>
 
       <div class="cover" id="cover" role="button" tabindex="-1" aria-label="Open the card">
         <div class="face">
           <svg id="coverFlower" viewBox="-170 -170 340 340" aria-hidden="true"></svg>
-          <h1>A little sunshine</h1>
-          <div class="for">just for you</div>
+          <h1>Happy Birthday</h1>
+          <div class="for">a little sunshine for Hajie</div>
           <button class="open-btn" id="openBtn" type="button">Open card</button>
         </div>
         <div class="back"></div>
       </div>
     </div>
+    <div class="pager" id="pager" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
   </div>
 
 </main>
@@ -574,6 +674,36 @@
   defs(cs, "c");
   sunflower(cs, "c", { x: 0, y: 0, r: 160, t: 0 });
 
+  /* ---------- birthday cake ---------- */
+  const cake = document.getElementById("cake");
+  cake.classList.add("static");
+  defs(cake, "k");
+  { const gl = el("radialGradient", { id: "kglow" }, cake.querySelector("defs"));
+    el("stop", { offset: "0", "stop-color": "#ffd54a", "stop-opacity": .6 }, gl);
+    el("stop", { offset: "1", "stop-color": "#ffd54a", "stop-opacity": 0 }, gl); }
+  const drips = (total, n) => { let d = ""; const w = total / n;
+    for (let i = 0; i < n; i++) d += `q${(w / 2).toFixed(1)} ${(10 + (i % 3) * 5).toFixed(0)} ${w.toFixed(1)} 0`; return d; };
+  el("ellipse", { cx: 150, cy: 268, rx: 128, ry: 14, fill: "#fffdf8", stroke: "#e4d8c4", "stroke-width": 2 }, cake);
+  el("rect", { x: 48, y: 190, width: 204, height: 76, rx: 10, fill: "#f3dcb8" }, cake);
+  el("rect", { x: 48, y: 240, width: 204, height: 8, fill: "#f5b800", opacity: .85 }, cake);
+  el("path", { d: `M48 198Q48 188 58 188H242Q252 188 252 198V206${drips(-204, 8)}Z`, fill: "#fffaf0" }, cake);
+  el("rect", { x: 84, y: 128, width: 132, height: 64, rx: 10, fill: "#f7e4c6" }, cake);
+  el("rect", { x: 84, y: 172, width: 132, height: 6, fill: "#f5b800", opacity: .8 }, cake);
+  el("path", { d: `M84 136Q84 126 94 126H206Q216 126 216 136V142${drips(-132, 6)}Z`, fill: "#fffaf0" }, cake);
+  [[86, 224, 22], [150, 228, 25], [214, 224, 22], [112, 160, 14], [188, 160, 14]].forEach(([x, y, r]) => sunflower(cake, "k", { x, y, r, t: 0 }));
+  [128, 150, 172].forEach((x, i) => {
+    el("rect", { x: x - 4.5, y: 92, width: 9, height: 36, rx: 2, fill: "#fff6e0", stroke: "#e8c98a", "stroke-width": 1.2 }, cake);
+    el("rect", { x: x - 4.5, y: 101, width: 9, height: 4, fill: "#f5b800", opacity: .8 }, cake);
+    el("rect", { x: x - 4.5, y: 113, width: 9, height: 4, fill: "#f5b800", opacity: .8 }, cake);
+    el("line", { x1: x, y1: 92, x2: x, y2: 86, stroke: "#3b2c1e", "stroke-width": 1.6, "stroke-linecap": "round" }, cake);
+    const g = el("g", { transform: `translate(${x} 86)` }, cake);
+    el("path", { class: "smoke", d: "M0 -2q-6 -8 0 -15q6 -8 0 -15", fill: "none", stroke: "#b8aea0", "stroke-width": 2.4, "stroke-linecap": "round" }, g);
+    const f = el("g", { class: "flame", style: `animation-delay:${-i * .07}s` }, g);
+    el("circle", { cy: -8, r: 17, fill: "url(#kglow)" }, f);
+    el("ellipse", { cy: -9, rx: 5.5, ry: 10, fill: "#ffae00" }, f);
+    el("ellipse", { cy: -7, rx: 2.8, ry: 5.5, fill: "#fff1a8" }, f);
+  });
+
   /* ---------- open / replay / close ---------- */
   const card = document.getElementById("card");
   const room = document.getElementById("room");
@@ -584,7 +714,7 @@
     void svg.getBoundingClientRect();
     svg.classList.add("play");
     clearTimeout(bloomTimer);
-    bloomTimer = setTimeout(() => card.classList.add("bloomed"), 4000);
+    bloomTimer = setTimeout(() => { card.classList.add("bloomed"); if (page === 0) setReady(true); }, 4000);
   }
   (window.requestIdleCallback || (f => setTimeout(f, 200)))(buildBouquet, { timeout: 1500 });
   function openCard() {
@@ -599,8 +729,13 @@
     if (closing) return;
     closing = true;
     clearTimeout(bloomTimer);
-    // petals shake loose from the flower heads as the card begins to close
-    shedPetals(svg.getBoundingClientRect());
+    setReady(false);
+    rain = false;
+    // petals shake loose and burst out as the card begins to close
+    const cr = card.getBoundingClientRect();
+    shedPetals(cr);
+    burst(cr.left + cr.width / 2, cr.top + cr.height * .4, 110, .9);
+    witherField();
     card.classList.remove("bloomed");
     setTimeout(() => {
       card.classList.remove("open");
@@ -613,16 +748,94 @@
     setTimeout(() => {
       svg.classList.remove("play");
       card.classList.remove("settle");
+      resetPages();
       closing = false;
       document.getElementById("openBtn").focus({ preventScroll: true });
     }, 350 + 2100);
   }
-  // once the bouquet and note have finished, tapping the card closes it again
-  document.querySelector(".inside").addEventListener("click", () => {
-    if (card.classList.contains("bloomed")) closeCard();
+  /* ---------- pages: tap or swipe to turn, tap the last page to close ---------- */
+  const pages = [...document.querySelectorAll(".page")];
+  const dots = [...document.querySelectorAll("#pager i")];
+  const LAST = pages.length - 1;
+  const cakeMsg = document.getElementById("cakeMsg");
+  let page = 0, turning = false, ready = false, cakeLit = true, done = [true], rain = false;
+  function setReady(v) { ready = v; card.classList.toggle("ready", v); }
+  const showDots = () => dots.forEach((d, i) => d.classList.toggle("on", i === page));
+  function goTo(i) {
+    if (turning || i < 0 || i > LAST || i === page) return;
+    turning = true; setReady(false);
+    const from = pages[page], to = pages[i];
+    if (i > page) { to.classList.add("current"); from.classList.remove("current"); from.classList.add("turn-out"); }
+    else to.classList.add("turn-in");
+    page = i; showDots();
+    setTimeout(() => {
+      from.classList.remove("turn-out", "current");
+      to.classList.remove("turn-in"); to.classList.add("current");
+      turning = false; enter(i);
+    }, 870);
+  }
+  function enter(i) {
+    if (done[i]) { setReady(true); return; }
+    done[i] = true;
+    const pg = pages[i]; pg.classList.remove("go"); void pg.offsetWidth; pg.classList.add("go");
+    const r = card.getBoundingClientRect(), cx = r.left + r.width / 2;
+    if (i === 1) {
+      rain = true;
+      growField();
+      setTimeout(() => burst(cx, r.top + r.height * .45, 150, 1.1), 150);
+      setTimeout(() => { burst(r.left + r.width * .15, r.top + r.height * .25, 70, .8); burst(r.left + r.width * .85, r.top + r.height * .25, 70, .8); }, 700);
+      setTimeout(() => burst(cx, r.top + r.height * .75, 90, .9), 1300);
+      setTimeout(() => setReady(true), 2400);
+    } else if (i === 2) {
+      setReady(true);
+    } else if (i === 3) {
+      burst(cx, r.top + r.height * .15, 60, .7);
+      setTimeout(() => setReady(true), 700 + pg.querySelectorAll(".line").length * 500);
+    }
+  }
+  function blowCandles() {
+    if (!cakeLit) return;
+    cakeLit = false; setReady(false);
+    cake.classList.add("out");
+    cakeMsg.textContent = "Your wish is on its way 🌻";
+    const r = cake.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * .25;
+    burst(cx, cy, 190, 1.3);
+    setTimeout(() => burst(cx - r.width * .3, cy + r.height * .2, 90, 1), 300);
+    setTimeout(() => burst(cx + r.width * .3, cy + r.height * .2, 90, 1), 520);
+    setTimeout(() => growField(Math.round(fieldCount() * .5)), 250);
+    setTimeout(() => setReady(true), 1700);
+  }
+  function advance() {
+    if (!card.classList.contains("open") || closing || turning || !ready) return;
+    if (page === 2 && cakeLit) return blowCandles();
+    if (page < LAST) goTo(page + 1); else closeCard();
+  }
+  function back() {
+    if (!card.classList.contains("open") || closing || turning) return;
+    if (page > 0) goTo(page - 1);
+  }
+  function resetPages() {
+    pages.forEach((pg, i) => { pg.classList.remove("current", "turn-out", "turn-in", "go"); if (i === 0) pg.classList.add("current"); });
+    page = 0; done = [true]; cakeLit = true; turning = false;
+    cake.classList.remove("out");
+    cakeMsg.textContent = "Make a wish, then tap to blow out the candles";
+    showDots();
+  }
+  const inside = document.getElementById("inside");
+  let px = null, py = 0;
+  inside.addEventListener("pointerdown", e => { px = e.clientX; py = e.clientY; });
+  inside.addEventListener("pointercancel", () => { px = null; });
+  inside.addEventListener("pointerup", e => {
+    if (px === null) return;
+    const dx = e.clientX - px, dy = e.clientY - py; px = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) advance(); else back(); }
+    else if (Math.abs(dx) < 14 && Math.abs(dy) < 14) advance();
   });
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && card.classList.contains("bloomed")) closeCard();
+    if (!card.classList.contains("open")) return;
+    if (e.key === "ArrowRight" || e.key === "Enter" || e.key === " ") { e.preventDefault(); advance(); }
+    else if (e.key === "ArrowLeft") back();
+    else if (e.key === "Escape" && !closing) closeCard();
   });
   document.getElementById("cover").addEventListener("click", openCard);
   document.getElementById("openBtn").addEventListener("click", e => { e.stopPropagation(); openCard(); });
@@ -632,12 +845,14 @@
   const cv = document.getElementById("pollen");
   const ctx = cv.getContext("2d");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let W, H, motes = [];
+  const fcv = document.getElementById("field");
+  const fctx = fcv.getContext("2d");
+  let W, H, motes = [], fieldStill = false;
   function size() {
     const dpr = Math.min(devicePixelRatio || 1, 1.5);
     W = cv.clientWidth; H = cv.clientHeight;
-    cv.width = W * dpr; cv.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const [c, x] of [[cv, ctx], [fcv, fctx]]) { c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    fieldStill = false;
   }
   size(); addEventListener("resize", size);
   const sprite = document.createElement("canvas"); sprite.width = sprite.height = 64;
@@ -646,6 +861,125 @@
     sx.fillStyle = g; sx.fillRect(0, 0, 64, 64); }
   const count = Math.round(Math.min(46, Math.max(18, innerWidth * innerHeight / 14000)));
   for (let i = 0; i < count; i++) motes.push({ x: Math.random(), y: Math.random(), r: .8 + Math.random() * 2.4, s: .00006 + Math.random() * .00018, ph: Math.random() * 6.28 });
+  /* ---------- sunflower and petal sprites, painted once ---------- */
+  function petalPath(x, L, w) {
+    x.beginPath(); x.moveTo(0, 0);
+    x.bezierCurveTo(w, -L * .25, w * 1.05, -L * .7, w * .2, -L * .97);
+    x.quadraticCurveTo(0, -L * 1.04, -w * .2, -L * .97);
+    x.bezierCurveTo(-w * 1.05, -L * .7, -w, -L * .25, 0, 0);
+  }
+  function flowerSprite(S) {
+    const c = document.createElement("canvas"); c.width = c.height = S;
+    const x = c.getContext("2d"); x.translate(S / 2, S / 2);
+    const R = S / 2 * .97, disc = R * .38;
+    const ring = (n, L0, L1, w0, w1, base, off, c0, c1) => {
+      for (let i = 0; i < n; i++) {
+        const L = R * (L0 + Math.random() * (L1 - L0)), w = R * (w0 + Math.random() * (w1 - w0));
+        x.save(); x.rotate((i + off) / n * 6.2832 + (Math.random() - .5) * .08); x.translate(0, -disc * base);
+        const g = x.createLinearGradient(0, 0, 0, -L); g.addColorStop(0, c0); g.addColorStop(1, c1);
+        x.fillStyle = g; petalPath(x, L, w); x.fill();
+        x.strokeStyle = "rgba(170, 100, 0, .25)"; x.lineWidth = Math.max(1, S / 256);
+        x.beginPath(); x.moveTo(0, -L * .1); x.lineTo(0, -L * .85); x.stroke();
+        x.restore();
+      }
+    };
+    ring(24, .58, .66, .13, .16, .85, 0, "#b86e00", "#f7c21a");
+    ring(22, .5, .6, .12, .15, .88, .5, "#d98c00", "#ffd535");
+    const dg = x.createRadialGradient(0, 0, 0, 0, 0, disc);
+    [[0, "#1d1f0c"], [.3, "#2b2a10"], [.6, "#43300d"], [.88, "#5e3a10"], [1, "#7a4b12"]].forEach(([o, col]) => dg.addColorStop(o, col));
+    x.fillStyle = dg; x.beginPath(); x.arc(0, 0, disc, 0, 6.2832); x.fill();
+    const N = Math.round(disc * disc / 18);
+    for (let k = 1; k <= N; k++) {
+      const a = k * 2.39996, rr = disc * .92 * Math.sqrt(k / N), q = rr / disc;
+      x.fillStyle = q < .35 ? "#33301a" : q < .7 ? "#4f330d" : (k % 3 ? "#7a4a12" : "#a06a1c");
+      x.beginPath(); x.arc(Math.cos(a) * rr, Math.sin(a) * rr, disc * (.035 + .03 * q), 0, 6.2832); x.fill();
+    }
+    const sh = x.createRadialGradient(-disc * .3, -disc * .35, 0, 0, 0, disc);
+    sh.addColorStop(0, "rgba(255,255,255,.2)"); sh.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = sh; x.beginPath(); x.arc(0, 0, disc, 0, 6.2832); x.fill();
+    return c;
+  }
+  function petalSprite(c0, c1) {
+    const c = document.createElement("canvas"); c.width = 26; c.height = 66;
+    const x = c.getContext("2d"); x.translate(13, 64);
+    const g = x.createLinearGradient(0, 0, 0, -62); g.addColorStop(0, c0); g.addColorStop(1, c1);
+    x.fillStyle = g; petalPath(x, 62, 11.5); x.fill();
+    x.strokeStyle = "rgba(170, 100, 0, .3)"; x.lineWidth = 1; x.beginPath(); x.moveTo(0, -6); x.lineTo(0, -54); x.stroke();
+    return c;
+  }
+  let FLOWERS = null, PETALS = null;
+  function ensureSprites() {
+    if (FLOWERS) return;
+    FLOWERS = [flowerSprite(256), flowerSprite(256), flowerSprite(256)];
+    PETALS = [petalSprite("#d98c00", "#ffd535"), petalSprite("#c97f00", "#f7c21a"), petalSprite("#e8a400", "#ffe066")];
+  }
+
+  /* ---------- the sunflower field behind the card ---------- */
+  let field = [];
+  const now = () => performance.now() / 1000;
+  const fieldCount = () => Math.round(Math.min(130, Math.max(60, W * H / 5000)));
+  function growField(n) {
+    ensureSprites();
+    const t = now(), r = card.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const maxD = Math.hypot(W, H) / 2, k = Math.min(1.3, Math.max(.6, Math.min(W, H) / 700)), extra = !!n;
+    n = n || fieldCount();
+    for (let i = 0; i < n; i++) {
+      // most flowers grow in the open space around the card; a few peek out from behind it
+      let x, y, tries = 0;
+      do { x = Math.random() * W; y = Math.random() * H; }
+      while (tries++ < 12 && x > r.left + 20 && x < r.right - 20 && y > r.top + 20 && y < r.bottom - 20 && Math.random() > .1);
+      const d = Math.hypot(x - cx, y - cy);
+      field.push({ x, y, s: (34 + Math.random() * 100) * k, spr: FLOWERS[i % 3], rot: Math.random() * 6.28, ph: Math.random() * 6.28,
+        born: reduce ? t - 5 : t + (extra ? Math.random() * .9 : d / maxD * 1.6 + Math.random() * .25), die: 0, puffed: reduce });
+    }
+    field.sort((a, b) => a.s - b.s);
+    if (field.length > 240) field.splice(0, field.length - 240);
+  }
+  function witherField() { const t = now(); field.forEach(f => { f.die = t + Math.random() * .5; }); }
+  const easeOutBack = k => 1 + 2.70158 * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2);
+  function drawField(t) {
+    // once every flower has grown, the field is a still picture: skip redrawing it
+    const moving = field.some(f => t - f.born < .8 || f.die);
+    if (!moving && fieldStill) return;
+    fieldStill = !moving;
+    fctx.clearRect(0, 0, W, H);
+    if (!field.length) return;
+    for (const f of field) {
+      let k = (t - f.born) / .75;
+      if (k <= 0) continue;
+      k = Math.min(1, k);
+      let sc = easeOutBack(k);
+      if (f.die && t > f.die) { const dk = (t - f.die) / .55; if (dk >= 1) { f.gone = true; continue; } sc *= (1 - dk) * (1 - dk); }
+      if (!f.puffed && k > .55) { f.puffed = true; burst(f.x, f.y, 3, .35); }
+      const rot = f.rot + (1 - k) * 1.5, s = f.s * sc;
+      fctx.save(); fctx.translate(f.x, f.y); fctx.rotate(rot);
+      fctx.drawImage(f.spr, -s / 2, -s / 2, s, s);
+      fctx.restore();
+    }
+    if (field.some(f => f.gone)) field = field.filter(f => !f.gone);
+  }
+
+  /* ---------- exploding petals ---------- */
+  function burst(x, y, n, power) {
+    if (reduce) return;
+    ensureSprites();
+    n = Math.min(n, 1100 - bits.length);
+    const k = Math.min(1.4, Math.max(.85, Math.min(W, H) / 700));
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.2832, sp = (180 + Math.random() * 560) * power * k;
+      bits.push({ kind: "boom", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 180 * power * k,
+        s: (12 + Math.random() * 14) * k, rot: Math.random() * 6.28, vr: (Math.random() - .5) * 10, ph: Math.random() * 6.28,
+        spr: PETALS[i % 3], age: 0, life: 2 + Math.random() * 1.6 });
+    }
+  }
+  function rainPetal() {
+    ensureSprites();
+    const k = Math.min(1.4, Math.max(.85, Math.min(W, H) / 700));
+    bits.push({ kind: "boom", x: Math.random() * W, y: -20, vx: (Math.random() - .5) * 40, vy: 40 + Math.random() * 50,
+      s: (10 + Math.random() * 12) * k, rot: Math.random() * 6.28, vr: (Math.random() - .5) * 4, ph: Math.random() * 6.28,
+      spr: PETALS[(Math.random() * 3) | 0], age: 0, life: H / 70 + 2 });
+  }
+
   /* closing effects: falling petals and a burst of golden sparkles */
   let bits = [], lastTs = 0;
   const PETAL = ["#f7c21a", "#f5b400", "#ffd02a", "#e8a400"];
@@ -670,7 +1004,15 @@
     for (const b of bits) {
       if (b.age < 0) continue;
       const k = b.age / b.life, fade = k > .7 ? 1 - (k - .7) / .3 : 1;
-      if (b.kind === "petal") {
+      if (b.kind === "boom") {
+        const drag = Math.max(0, 1 - 1.5 * dt);
+        b.vx *= drag; b.vy = Math.min(b.vy * drag + 540 * dt, 230);
+        b.x += (b.vx + Math.sin(b.age * 4 + b.ph) * 35) * dt; b.y += b.vy * dt; b.rot += b.vr * dt;
+        ctx.save(); ctx.globalAlpha = fade; ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+        ctx.scale(1, .45 + .55 * Math.abs(Math.sin(b.age * 5 + b.ph)));
+        ctx.drawImage(b.spr, -b.s * .2, -b.s * .5, b.s * .4, b.s);
+        ctx.restore();
+      } else if (b.kind === "petal") {
         b.vy += 140 * dt; b.vy = Math.min(b.vy, 130);
         b.x += (b.vx + Math.sin(b.age * 3 + b.ph) * 45) * dt; b.y += b.vy * dt; b.rot += b.vr * dt;
         ctx.save(); ctx.globalAlpha = fade; ctx.translate(b.x, b.y); ctx.rotate(b.rot);
@@ -697,8 +1039,10 @@
       ctx.drawImage(sprite, x - rr, y - rr, rr * 2, rr * 2);
     }
     ctx.globalAlpha = 1;
+    if (rain && !reduce && Math.random() < dt * 7) rainPetal();
     drawBits(dt);
-    if (!reduce) requestAnimationFrame(frame);
+    drawField(ts / 1000);
+    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 })();
