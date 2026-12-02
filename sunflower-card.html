@@ -226,11 +226,11 @@
   .card.last .next-hint { display: none; }
   /* the letter ends with a button that wraps the card back into its gift box */
   .letter .line.wrap-btn {
-    display: block; margin: 5cqi auto 0; font-size: 12px; font-size: max(11px, 3.1cqi); padding: 3.4cqi 6.5cqi;
+    display: block; margin: 4cqi auto 0; font-size: 10px; font-size: max(9px, 2.5cqi); letter-spacing: .14em; padding: 2.2cqi 4.4cqi;
     opacity: 0; transition: none; animation: none;
   }
   /* its own fade-in (not the lines' transition): iPhone Safari skips a transition on an element that is already animating */
-  .p-letter.go .line.wrap-btn { animation: btnIn .8s ease 3.7s both, nudge 2.4s ease-in-out 5.5s infinite; }
+  .p-letter.go .line.wrap-btn { animation: btnIn .8s ease 4.8s both, nudge 2.4s ease-in-out 6.5s infinite; }
   @keyframes btnIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @keyframes nudgeX { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
   .pager {
@@ -274,11 +274,18 @@
   @keyframes smoke { 0% { opacity: 0; transform: none; } 20% { opacity: .8; } 100% { opacity: 0; transform: translateY(-30px) scale(1.5); } }
 
   /* page 4: letter */
-  .p-letter { justify-content: center; padding: 8cqi 9cqi 9cqi; }
+  .p-letter { justify-content: center; padding: 9cqi 10cqi 10cqi; }
   .letter { font-family: var(--font-hand); color: var(--ink); }
-  .letter .line { margin: 0 0 1.8cqi; font-size: 5.7cqi; line-height: 1.2; opacity: 0; text-wrap: pretty; }
-  .letter .line.dear { font-size: 7.6cqi; font-weight: 700; }
+  .letter .line { margin: 0 0 2.2cqi; font-size: 6.6cqi; line-height: 1.22; opacity: 0; text-wrap: pretty; }
+  .letter .line.dear { font-size: 8.4cqi; font-weight: 700; }
   .letter .line.sign { font-weight: 700; color: var(--ink-soft); margin-top: 3cqi; }
+  /* the poem: centred, one verse line per line, a little space between stanzas */
+  .p-letter:has(.poem) { padding-left: 5cqi; padding-right: 5cqi; }
+  .letter.poem { text-align: center; }
+  .letter.poem .line:not(.wrap-btn) { margin: 0; font-size: 5.3cqi; line-height: 1.6; white-space: nowrap; }
+  .letter.poem .line.stanza-end { margin-bottom: 5cqi; }
+  .letter.poem .line.sign { margin: 1cqi auto 0; font-size: 7.6cqi; color: #a06a00; }
+  .letter.poem .line.dear { margin: 0 auto 4.5cqi; font-size: 8cqi; }
   /* keyframes (not transitions) so iPhone Safari plays them: lines drift up into focus one after another */
   .go .line { animation: inkIn 1s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(var(--i) * .5s + .2s); }
   @keyframes inkIn {
@@ -401,14 +408,16 @@
         </div>
 
         <div class="page p-letter" aria-label="Birthday letter">
-          <div class="letter">
+          <div class="letter poem">
             <p class="line dear" style="--i:0">Dear Hajie,</p>
-            <p class="line" style="--i:1">Happy birthday! 🌻</p>
-            <p class="line" style="--i:2">I hope this year brings you genuine happiness, beautiful opportunities, and countless little reasons to smile. May you continue to grow, bloom, and find joy in the simplest things.</p>
-            <p class="line" style="--i:3">Keep being the wonderful person you are, and never forget how much light you bring to the people around you.</p>
-            <p class="line" style="--i:4">I hope to see you soon. Until then, take care and keep smiling.</p>
-            <p class="line sign" style="--i:5">Wishing you the loveliest birthday! 🐝</p>
-            <button class="open-btn wrap-btn line" id="wrapBtn" type="button" style="--i:6">Wrap it up 🎁</button>
+            <p class="line" style="--i:1">Like sunflowers reaching for the skies,</p>
+            <p class="line" style="--i:2">May you find your light when darkness lies.</p>
+            <p class="line" style="--i:3">May you bloom through seasons, come what may,</p>
+            <p class="line stanza-end" style="--i:4">And find a little sunshine every day.</p>
+            <p class="line" style="--i:5">And if the stars should one day align,</p>
+            <p class="line stanza-end" style="--i:6">May the sunflower meet the sun in time. 🌻</p>
+            <p class="line sign" style="--i:7">Happy birthday!</p>
+            <button class="open-btn wrap-btn line" id="wrapBtn" type="button" style="--i:8">Wrap it up 🎁</button>
           </div>
         </div>
 
@@ -550,16 +559,17 @@
   el("rect", { x: 48, y: 190, width: 204, height: 76, rx: 10, fill: "#f3dcb8" }, cake);
   el("rect", { x: 48, y: 240, width: 204, height: 8, fill: "#f5b800", opacity: .85 }, cake);
   el("path", { d: `M48 198Q48 188 58 188H242Q252 188 252 198V206${drips(-204, 8)}Z`, fill: "#fffaf0" }, cake);
-  el("rect", { x: 84, y: 128, width: 132, height: 64, rx: 10, fill: "#f7e4c6" }, cake);
-  el("rect", { x: 84, y: 172, width: 132, height: 6, fill: "#f5b800", opacity: .8 }, cake);
-  el("path", { d: `M84 136Q84 126 94 126H206Q216 126 216 136V142${drips(-132, 6)}Z`, fill: "#fffaf0" }, cake);
-  [[86, 224, 22], [150, 228, 25], [214, 224, 22], [112, 160, 14], [188, 160, 14]].forEach(([x, y, r]) => sunflower(cake, "k", { x, y, r, t: 0 }));
+  el("ellipse", { cx: 150, cy: 189, rx: 68, ry: 4, fill: "#6e4a1c", opacity: .18 }, cake);
+  el("path", { d: "M84 134Q84 124 94 124H206Q216 124 216 134V188H84Z", fill: "#f7e4c6" }, cake);
+  el("rect", { x: 84, y: 168, width: 132, height: 6, fill: "#f5b800", opacity: .8 }, cake);
+  el("path", { d: `M84 132Q84 122 94 122H206Q216 122 216 132V138${drips(-132, 6)}Z`, fill: "#fffaf0" }, cake);
+  [[86, 224, 22], [150, 228, 25], [214, 224, 22], [112, 156, 14], [188, 156, 14]].forEach(([x, y, r]) => sunflower(cake, "k", { x, y, r, t: 0 }));
   [128, 150, 172].forEach((x, i) => {
-    el("rect", { x: x - 4.5, y: 92, width: 9, height: 36, rx: 2, fill: "#fff6e0", stroke: "#e8c98a", "stroke-width": 1.2 }, cake);
-    el("rect", { x: x - 4.5, y: 101, width: 9, height: 4, fill: "#f5b800", opacity: .8 }, cake);
-    el("rect", { x: x - 4.5, y: 113, width: 9, height: 4, fill: "#f5b800", opacity: .8 }, cake);
-    el("line", { x1: x, y1: 92, x2: x, y2: 86, stroke: "#3b2c1e", "stroke-width": 1.6, "stroke-linecap": "round" }, cake);
-    const g = el("g", { transform: `translate(${x} 86)` }, cake);
+    el("rect", { x: x - 4.5, y: 88, width: 9, height: 36, rx: 2, fill: "#fff6e0", stroke: "#e8c98a", "stroke-width": 1.2 }, cake);
+    el("rect", { x: x - 4.5, y: 97, width: 9, height: 4, fill: "#f5b800", opacity: .8 }, cake);
+    el("rect", { x: x - 4.5, y: 109, width: 9, height: 4, fill: "#f5b800", opacity: .8 }, cake);
+    el("line", { x1: x, y1: 88, x2: x, y2: 82, stroke: "#3b2c1e", "stroke-width": 1.6, "stroke-linecap": "round" }, cake);
+    const g = el("g", { transform: `translate(${x} 82)` }, cake);
     el("path", { class: "smoke", d: "M0 -2q-6 -8 0 -15q6 -8 0 -15", fill: "none", stroke: "#b8aea0", "stroke-width": 2.4, "stroke-linecap": "round" }, g);
     const f = el("g", { class: "flame", style: `animation-delay:${-i * .07}s` }, g);
     el("circle", { cy: -8, r: 17, fill: "url(#kglow)" }, f);
