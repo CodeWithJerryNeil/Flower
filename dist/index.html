@@ -86,8 +86,11 @@
   /* ---------- card ---------- */
   .stage { perspective: 1800px; position: relative; z-index: 2; }
   /* the card waits inside the last gift box */
-  .room:not(.unwrapped) .stage { visibility: hidden; opacity: 0; transform: translateY(18vh) scale(.35);
-    transition: transform .8s cubic-bezier(.55, 0, .8, .2), opacity .4s ease .4s, visibility 0s linear .8s; }
+  /* while the card is in its box it is invisible and must not catch taps meant for the box */
+  .room:not(.unwrapped) .stage { pointer-events: none; }
+  .room:not(.unwrapped) .stage .page { visibility: hidden; }
+  .room:not(.unwrapped) .stage { visibility: hidden; opacity: 0; transform: translateY(6vh) scale(.28);
+    transition: transform .9s cubic-bezier(.5, 0, .75, .3), opacity .3s ease .6s, visibility 0s linear .9s; }
   .room.unwrapped .stage { transition: transform 1.1s cubic-bezier(.25, 1.3, .4, 1), opacity .5s ease, visibility 0s; }
 
   /* ---------- gift boxes ---------- */
@@ -102,7 +105,10 @@
   }
   .gifts:focus-visible { outline: none; }
   .gifts:focus-visible .gift { outline: 3px solid var(--petal); outline-offset: 10px; border-radius: 10px; }
-  .room.unwrapped .gifts { opacity: 0; visibility: hidden; pointer-events: none; }
+  .room.unwrapped:not(.rewrapping) .gifts { opacity: 0; visibility: hidden; pointer-events: none; }
+  /* wrapping up: an open box waits in front, so the shrinking card drops in behind its front panel */
+  .room.rewrapping .gifts { z-index: 3; transition: opacity .5s ease; pointer-events: none; }
+  .room.rewrapping .gift-hint { opacity: 0; animation: none; }
   .gift {
     --wrap: #f5b800; --ribbon: #3b2c1e; --dots: rgba(255, 255, 255, .45);
     --pattern: radial-gradient(circle, var(--dots) 17%, transparent 19%) 0 0 / 11% 11%;
@@ -136,8 +142,11 @@
   .gift .bow b { position: absolute; left: 50%; bottom: -12%; width: 26%; height: 32%; transform: translateX(-50%); border-radius: 40%;
     background: radial-gradient(ellipse at 40% 35%, rgba(255,255,255,.3), rgba(255,255,255,0) 60%), var(--ribbon); }
   .gift.enter .box { animation: giftIn .8s cubic-bezier(.3, 1.5, .5, 1) both; }
-  .gift.rewrap .body { animation: giftIn .6s cubic-bezier(.3, 1.4, .5, 1) both; }
-  .gift.rewrap .lid { animation: lidOn .7s cubic-bezier(.3, 1.3, .5, 1) .45s both; }
+  .gift.await .body { animation: giftIn .6s cubic-bezier(.3, 1.4, .5, 1) both; }
+  .gift.await .lid { opacity: 0; transform: translate(-20%, -320%) rotate(-30deg); }
+  .gift.lidon .lid { animation: lidOn .65s cubic-bezier(.3, 1.3, .5, 1) both; }
+  .gift.lidon .box { animation: thud .45s ease-out .45s; }
+  @keyframes thud { 40% { transform: scale(1.04, .95); } 100% { transform: none; } }
   @keyframes lidOn { from { opacity: 0; transform: translate(-20%, -320%) rotate(-30deg); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
   @keyframes giftIn { from { opacity: 0; transform: translateY(35%) scale(.3); } to { opacity: 1; transform: none; } }
   .gift.shake .box { animation: shake .3s ease-in-out; }
@@ -213,8 +222,10 @@
   @keyframes btnIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @keyframes nudgeX { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
   .pager {
-    position: absolute; left: 0; right: 0; top: calc(100% + 14px);
+    position: absolute; left: 50%; top: calc(100% + 12px); transform: translateX(-50%);
     display: flex; justify-content: center; gap: 7px;
+    padding: 6px 10px; border-radius: 999px; background: rgba(251, 248, 242, .88);
+    box-shadow: 0 2px 8px rgba(80, 55, 25, .18);
     opacity: 0; transition: opacity .6s ease; pointer-events: none;
   }
   .card-open-state .pager { opacity: 1; transition-delay: 1s; }
@@ -538,12 +549,10 @@
     if (closing) return;
     closing = true;
     setReady(false);
-    rain = false;
-    // petals shake loose and burst out as the card begins to close
+    // petals shake loose as the card begins to close; the field stays until the cover is shut
     const cr = card.getBoundingClientRect();
     shedPetals(cr);
-    burst(cr.left + cr.width / 2, cr.top + cr.height * .4, 110, .9);
-    witherField();
+    burst(cr.left + cr.width / 2, cr.top + cr.height * .4, 70, .8);
     setTimeout(() => {
       card.classList.remove("open");
       room.classList.remove("card-open-state");
@@ -551,13 +560,15 @@
     setTimeout(() => {
       card.classList.remove("settle"); void card.offsetWidth; card.classList.add("settle");
       sparkle(document.getElementById("coverFlower").getBoundingClientRect());
+      rain = false;
+      witherField();
     }, 350 + 1250);
     setTimeout(() => {
       card.classList.remove("settle");
       resetPages();
       closing = false;
       rewrap();
-    }, 350 + 2100);
+    }, 350 + 2200);
   }
   /* ---------- pages: tap or swipe to turn, tap the last page to close ---------- */
   const pages = [...document.querySelectorAll(".page")];
@@ -731,7 +742,7 @@
   /* ---------- the sunflower field behind the card ---------- */
   let field = [];
   const now = () => performance.now() / 1000;
-  const fieldCount = () => Math.round(Math.min(130, Math.max(60, W * H / 5000)));
+  const fieldCount = () => Math.round(Math.min(190, Math.max(100, W * H / 2600)));
   function growField(n) {
     ensureSprites();
     const t = now(), r = card.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -747,7 +758,7 @@
         born: reduce ? t - 5 : t + (extra ? Math.random() * .9 : d / maxD * 1.6 + Math.random() * .25), die: 0, puffed: reduce });
     }
     field.sort((a, b) => a.s - b.s);
-    if (field.length > 240) field.splice(0, field.length - 240);
+    if (field.length > 320) field.splice(0, field.length - 320);
   }
   function witherField() { const t = now(); field.forEach(f => { f.die = t + Math.random() * .5; }); }
   const easeOutBack = k => 1 + 2.70158 * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2);
@@ -875,18 +886,26 @@
   const gifts = document.getElementById("gifts"), gift = document.getElementById("gift"), giftMsg = document.getElementById("giftMsg");
   let giftIndex = 0, giftBusy = true, giftQueued = false;
   // the card sinks back into the first box and the lid drops on again
+  // an open box appears, the card drops into it, then the lid lands on top
   function rewrap() {
-    room.classList.remove("unwrapped");
-    giftIndex = 0; giftQueued = false; giftBusy = true;
+    giftIndex = 0; giftQueued = false;
     giftMsg.style.opacity = 0;
+    room.classList.add("rewrapping");
+    dressGift(0, "await", "Wrapped up again, just for you", false);
+    setTimeout(() => room.classList.remove("unwrapped"), 450);
     setTimeout(() => {
-      dressGift(0, "rewrap", "Wrapped up again, just for you");
-      giftMsg.style.opacity = 1;
+      gift.className = "gift lidon";
       const r = gift.getBoundingClientRect();
-      setTimeout(() => { sparkle(r); gifts.focus({ preventScroll: true }); }, 900);
-    }, 500);
+      setTimeout(() => { sparkle(r); burst(r.left + r.width / 2, r.top + r.height * .35, 40, .5); giftMsg.style.opacity = 1; }, 450);
+    }, 1450);
+    setTimeout(() => {
+      room.classList.remove("rewrapping");
+      gift.className = "gift idle"; giftBusy = false;
+      gifts.focus({ preventScroll: true });
+      if (giftQueued) { giftQueued = false; unwrap(); }
+    }, 2600);
   }
-  function dressGift(i, how = "enter", msg) {
+  function dressGift(i, how = "enter", msg, autoIdle = true) {
     const w = WRAPS[i];
     gift.style.setProperty("--wrap", w.wrap);
     gift.style.setProperty("--ribbon", w.ribbon);
@@ -896,11 +915,12 @@
     giftMsg.textContent = msg || w.msg;
     gift.className = "gift " + how;
     giftBusy = true;
+    if (!autoIdle) return;
     setTimeout(() => {
       gift.className = "gift idle"; giftBusy = false;
       // a tap made while the box was still landing opens it now
       if (giftQueued) { giftQueued = false; unwrap(); }
-    }, how === "rewrap" ? 1200 : 700);
+    }, 700);
   }
   function unwrap() {
     if (room.classList.contains("unwrapped")) return;
