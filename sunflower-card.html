@@ -146,8 +146,9 @@
   @keyframes breathe { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
   .card {
     position: relative;
-    width: min(calc(100vw - 32px), 440px, calc((100vh - 120px) * 0.714));
-    width: min(calc(100vw - 32px), 440px, calc((100dvh - 120px) * 0.714));
+    /* a little smaller than the screen so the sunflower field shows all around it */
+    width: min(78vw, 420px, calc((100vh - 220px) * 0.714));
+    width: min(78vw, 420px, calc((100dvh - 220px) * 0.714));
     aspect-ratio: 5 / 7;
     max-width: 100%;
     transform-style: preserve-3d;
