@@ -7,13 +7,13 @@
 <meta property="og:site_name" content="For Hajie">
 <meta property="og:title" content="For Hajie">
 <meta name="twitter:title" content="For Hajie">
-<meta property="og:description" content="Happy birthday, Hajie! Open the card for a field of sunflowers.">
-<meta property="og:image" content="https://codewithjerryneil.github.io/Flower/dist/og-cover.jpg">
+<meta property="og:description" content="A gift for Hajie. Tap to unwrap.">
+<meta property="og:image" content="https://codewithjerryneil.github.io/Flower/dist/og-gift.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://codewithjerryneil.github.io/Flower/dist/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://codewithjerryneil.github.io/Flower/dist/og-cover.jpg">
+<meta name="twitter:image" content="https://codewithjerryneil.github.io/Flower/dist/og-gift.jpg">
 <link rel="icon" type="image/png" href="https://codewithjerryneil.github.io/Flower/dist/icon.png">
 <link rel="apple-touch-icon" href="https://codewithjerryneil.github.io/Flower/dist/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -196,6 +196,10 @@
     opacity: 0; transition: opacity .5s ease; pointer-events: none;
   }
   .card.ready .next-hint { opacity: .85; animation: nudgeX 1.6s ease-in-out infinite; }
+  .card.last .next-hint { display: none; }
+  /* the letter ends with a button that wraps the card back into its gift box */
+  .letter .line.wrap-btn { display: block; margin: 5cqi auto 0; font: 600 max(11px, 3.1cqi)/1 var(--font-ui); letter-spacing: .16em; padding: 3.4cqi 6.5cqi; }
+  .p-letter.go .wrap-btn { animation: nudge 2.4s ease-in-out 4s infinite; }
   @keyframes nudgeX { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
   .pager {
     position: absolute; left: 0; right: 0; top: calc(100% + 14px);
@@ -355,6 +359,7 @@
             <p class="line" style="--i:3">May your days be full of laughter, good food and little moments that make you smile.</p>
             <p class="line" style="--i:4">Keep growing toward the sun.</p>
             <p class="line sign" style="--i:5">Have the best birthday 🐝</p>
+            <button class="open-btn wrap-btn line" id="wrapBtn" type="button" style="--i:6">Wrap it up 🎁</button>
           </div>
         </div>
 
@@ -535,7 +540,7 @@
   const cakeMsg = document.getElementById("cakeMsg");
   let page = 0, turning = false, ready = false, cakeLit = true, done = [], rain = false;
   function setReady(v) { ready = v; card.classList.toggle("ready", v); }
-  const showDots = () => dots.forEach((d, i) => d.classList.toggle("on", i === page));
+  const showDots = () => { dots.forEach((d, i) => d.classList.toggle("on", i === page)); card.classList.toggle("last", page === LAST); };
   function goTo(i) {
     if (turning || i < 0 || i > LAST || i === page) return;
     turning = true; setReady(false);
@@ -583,7 +588,7 @@
   function advance() {
     if (!card.classList.contains("open") || closing || turning || !ready) return;
     if (page === 1 && cakeLit) return blowCandles();
-    if (page < LAST) goTo(page + 1); else closeCard();
+    if (page < LAST) goTo(page + 1); // the last page closes only with the Wrap it up button
   }
   function back() {
     if (!card.classList.contains("open") || closing || turning) return;
@@ -600,7 +605,12 @@
   let px = null, py = 0;
   inside.addEventListener("pointerdown", e => { px = e.clientX; py = e.clientY; });
   inside.addEventListener("pointercancel", () => { px = null; });
+  document.getElementById("wrapBtn").addEventListener("click", e => {
+    e.stopPropagation();
+    if (card.classList.contains("open") && !closing && !turning && page === LAST) closeCard();
+  });
   inside.addEventListener("pointerup", e => {
+    if (e.target.closest("button")) { px = null; return; }
     if (px === null) return;
     const dx = e.clientX - px, dy = e.clientY - py; px = null;
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) advance(); else back(); }
@@ -608,6 +618,7 @@
   });
   document.addEventListener("keydown", e => {
     if (!card.classList.contains("open")) return;
+    if (e.target.closest && e.target.closest("button")) return;
     if (e.key === "ArrowRight" || e.key === "Enter" || e.key === " ") { e.preventDefault(); advance(); }
     else if (e.key === "ArrowLeft") back();
     else if (e.key === "Escape" && !closing) closeCard();
