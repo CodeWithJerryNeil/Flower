@@ -152,6 +152,20 @@
   .gift.open .body { animation: bodyOut .55s ease-in .35s forwards; }
   @keyframes bodyOut { to { transform: translateY(18%) scale(.88); opacity: 0; } }
   .gift-msg { margin: 0; min-height: 1.2em; font: 700 clamp(24px, 7vw, 34px)/1.15 var(--font-hand); color: var(--ink); text-align: center; text-wrap: balance; transition: opacity .3s ease; }
+  /* sound on/off, tucked in the corner */
+  .sound-btn {
+    position: absolute; z-index: 6;
+    top: max(12px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+    width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+    display: grid; place-items: center; color: var(--ink);
+    background: rgba(251, 248, 242, .88); box-shadow: 0 2px 10px rgba(80, 55, 25, .2);
+    -webkit-appearance: none; appearance: none;
+  }
+  .sound-btn:focus-visible { outline: 3px solid var(--petal); outline-offset: 2px; }
+  .sound-btn svg { width: 20px; height: 20px; }
+  .sound-btn .off { display: none; }
+  .sound-btn[aria-pressed="false"] .on { display: none; }
+  .sound-btn[aria-pressed="false"] .off { display: block; }
   .gift-hint { margin: -2vmin 0 0; font: 600 11px/1 var(--font-ui); letter-spacing: .2em; text-transform: uppercase; color: #a06a00; animation: breathe 2s ease-in-out infinite; }
   @keyframes breathe { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
   .card {
@@ -377,6 +391,11 @@
   <canvas id="petalsBack" aria-hidden="true"></canvas>
   <canvas id="pollen" aria-hidden="true"></canvas>
 
+  <button class="sound-btn" id="soundBtn" type="button" aria-label="Sound" aria-pressed="true">
+    <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+    <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>
+  </button>
+
   <div class="gifts" id="gifts" role="button" tabindex="0" aria-label="Unwrap the gift">
     <div class="gift enter" id="gift">
       <div class="box"><div class="body"></div><div class="lid"><div class="bow"><i></i><i></i><b></b></div></div></div>
@@ -448,6 +467,90 @@
     document.body.appendChild(box);
     return box.querySelector("label");
   })();
+  /* ---------- sound: music-box "Happy Birthday" and effects, synthesised with Web Audio ---------- */
+  const Sound = (() => {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    let ctx = null, master, musicGain, sfxGain, noiseBuf, musicOn = false, musicTimer = 0, muted = false;
+    try { muted = localStorage.getItem("hajie-muted") === "1"; } catch (e) {}
+    function init() {
+      if (ctx) return true;
+      if (!AC) return false;
+      try { ctx = new AC(); } catch (e) { return false; }
+      master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
+      musicGain = ctx.createGain(); musicGain.gain.value = .5; musicGain.connect(master);
+      sfxGain = ctx.createGain(); sfxGain.gain.value = .55; sfxGain.connect(master);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return true;
+    }
+    const now = () => ctx.currentTime;
+    function tone(freq, start, dur, { type = "sine", gain = .3, to = 0, dest = sfxGain, attack = .005 } = {}) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, start);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, start + dur);
+      g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(gain, start + attack);
+      g.gain.exponentialRampToValueAtTime(.0001, start + dur);
+      o.connect(g); g.connect(dest); o.start(start); o.stop(start + dur + .05);
+    }
+    function noise(start, dur, { gain = .3, type = "bandpass", freq = 1200, q = 1, to = 0 } = {}) {
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = noiseBuf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, start);
+      if (to) f.frequency.exponentialRampToValueAtTime(to, start + dur);
+      g.gain.setValueAtTime(gain, start); g.gain.exponentialRampToValueAtTime(.0001, start + dur);
+      src.connect(f); f.connect(g); g.connect(sfxGain); src.start(start, Math.random() * .5); src.stop(start + dur + .05);
+    }
+    const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+    // a music-box note: a bright, quickly fading bell
+    function bell(note, start, dur = 1.4, gain = .22, dest = musicGain) {
+      const f = hz(note);
+      tone(f, start, dur, { gain, dest, attack: .003 });
+      tone(f * 2, start, dur * .55, { gain: gain * .3, dest, attack: .003 });
+      tone(f * 3.01, start, dur * .25, { gain: gain * .1, dest, attack: .002 });
+    }
+    function sparkleAt(t, n = 6) { const notes = [84, 88, 91, 96, 93, 98, 100]; for (let i = 0; i < n; i++) bell(notes[i % notes.length], t + i * .06 + Math.random() * .02, .7, .06, sfxGain); }
+    const FX = {
+      rustle() { const t = now(); noise(t, .16, { gain: .1, type: "highpass", freq: 3200 }); noise(t + .09, .14, { gain: .08, type: "highpass", freq: 4200 }); },
+      pop() { const t = now(); tone(720, t, .16, { to: 170, gain: .32, type: "triangle" }); noise(t, .08, { gain: .22, freq: 2500, q: .8 }); sparkleAt(t + .08, 4); },
+      boom(p = 1) { const t = now(); tone(140, t, .55, { to: 38, gain: .5 * p }); noise(t, .6, { gain: .3 * p, type: "lowpass", freq: 1800, to: 200 }); noise(t + .05, .9, { gain: .1 * p, type: "highpass", freq: 5200 }); sparkleAt(t + .12, 5); },
+      sparkle() { sparkleAt(now(), 8); },
+      chime() { const t = now(); [72, 76, 79, 84].forEach((n, i) => bell(n, t + i * .07, 1.1, .16, sfxGain)); },
+      whoosh() { noise(now(), .38, { gain: .16, freq: 450, to: 3200, q: .7 }); },
+      puff() { noise(now(), .45, { gain: .32, type: "lowpass", freq: 900, to: 280 }); },
+      thump() { const t = now(); tone(95, t, .22, { to: 55, gain: .45 }); noise(t, .1, { gain: .1, type: "lowpass", freq: 600 }); },
+    };
+    // "Happy Birthday to You" (public domain), C major, with a soft bass note under each phrase
+    const MELODY = [[67,.75],[67,.25],[69,1],[67,1],[72,1],[71,2],[67,.75],[67,.25],[69,1],[67,1],[74,1],[72,2],
+      [67,.75],[67,.25],[79,1],[76,1],[72,1],[71,1],[69,2],[77,.75],[77,.25],[76,1],[72,1],[74,1],[72,3]];
+    const BASS = { 2: 48, 5: 43, 8: 43, 11: 48, 14: 48, 17: 41, 21: 48, 23: 43, 24: 48 };
+    function playMusic() {
+      if (!ctx) return;
+      // never pile notes onto a paused clock (hidden tab or locked phone): try again shortly
+      if (document.hidden || ctx.state !== "running") { musicTimer = setTimeout(playMusic, 1000); return; }
+      const beat = .62; let t = now() + .3;
+      MELODY.forEach(([n, d], i) => { bell(n, t, Math.max(1.1, d * beat * 1.6), .2); if (BASS[i]) bell(BASS[i], t, 2.4, .11); t += d * beat; });
+      musicTimer = setTimeout(playMusic, (t - now() + 2.6) * 1000);
+    }
+    function unlock() {
+      if (!init()) return;
+      if (ctx.state === "suspended") ctx.resume();
+      if (!musicOn) { musicOn = true; playMusic(); }
+    }
+    function play(name, ...args) { if (!ctx || muted) return; try { FX[name](...args); } catch (e) {} }
+    function setMuted(m) {
+      muted = m;
+      try { localStorage.setItem("hajie-muted", m ? "1" : "0"); } catch (e) {}
+      if (ctx) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, .05);
+    }
+    document.addEventListener("visibilitychange", () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {}); });
+    return { unlock, play, setMuted, isMuted: () => muted };
+  })();
+  // phones allow sound only after a tap: the first tap anywhere starts it
+  ["pointerdown", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => Sound.unlock(), { capture: true, passive: true }));
+  const soundBtn = document.getElementById("soundBtn");
+  const showSound = () => { soundBtn.setAttribute("aria-pressed", String(!Sound.isMuted())); soundBtn.setAttribute("aria-label", Sound.isMuted() ? "Turn sound on" : "Turn sound off"); };
+  soundBtn.addEventListener("click", e => { e.stopPropagation(); Sound.setMuted(!Sound.isMuted()); showSound(); });
+  showSound();
+
   function buzz(pattern) {
     try {
       if (canVibrate) navigator.vibrate(pattern);
@@ -573,7 +676,7 @@
   function openCard() {
     if (card.classList.contains("open")) return;
     card.classList.add("open");
-    buzz(20);
+    buzz(20); Sound.play("chime");
     room.classList.add("card-open-state");
     // the birthday page starts its sunflower storm while the cover swings open
     setTimeout(() => enter(0), 550);
@@ -582,7 +685,7 @@
   function closeCard() {
     if (closing) return;
     closing = true;
-    buzz([25, 40, 25]);
+    buzz([25, 40, 25]); Sound.play("whoosh"); Sound.play("sparkle");
     setReady(false);
     // petals shake loose as the card begins to close; the field stays until the cover is shut
     const cr = card.getBoundingClientRect();
@@ -594,7 +697,7 @@
     }, 350);
     setTimeout(() => {
       card.classList.remove("settle"); void card.offsetWidth; card.classList.add("settle");
-      buzz(35);
+      buzz(35); Sound.play("thump");
       sparkle(document.getElementById("coverFlower").getBoundingClientRect());
       rain = false;
       witherField();
@@ -617,7 +720,7 @@
   function goTo(i) {
     if (turning || i < 0 || i > LAST || i === page) return;
     turning = true; setReady(false);
-    buzz(12);
+    buzz(12); Sound.play("whoosh");
     const from = pages[page], to = pages[i];
     if (i > page) { to.classList.add("current"); from.classList.remove("current"); from.classList.add("turn-out"); }
     else to.classList.add("turn-in");
@@ -635,6 +738,9 @@
     const r = card.getBoundingClientRect(), cx = r.left + r.width / 2;
     if (i === 0) {
       setTimeout(() => buzz([70, 60, 40, 380, 50, 520, 60]), 150);
+      setTimeout(() => Sound.play("boom", 1), 150);
+      setTimeout(() => Sound.play("boom", .7), 700);
+      setTimeout(() => { Sound.play("boom", .6); Sound.play("sparkle"); }, 1300);
       rain = true;
       growField();
       setTimeout(() => burst(cx, r.top + r.height * .45, 150, 1.1), 150);
@@ -652,6 +758,9 @@
     if (!cakeLit) return;
     cakeLit = false; setReady(false);
     buzz([30, 50, 90, 220, 50, 160, 50]);
+    Sound.play("puff");
+    setTimeout(() => Sound.play("boom", 1.1), 120);
+    setTimeout(() => Sound.play("sparkle"), 600);
     cake.classList.add("out");
     cakeMsg.textContent = "Your wish is on its way 🌻";
     const r = cake.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * .25;
@@ -934,7 +1043,7 @@
     setTimeout(() => room.classList.remove("unwrapped"), 450);
     setTimeout(() => {
       gift.className = "gift lidon";
-      setTimeout(() => buzz([20, 30, 45]), 450);
+      setTimeout(() => { buzz([20, 30, 45]); Sound.play("thump"); Sound.play("sparkle"); }, 450);
       const r = gift.getBoundingClientRect();
       setTimeout(() => { sparkle(r); burst(r.left + r.width / 2, r.top + r.height * .35, 40, .5); giftMsg.style.opacity = 1; }, 450);
     }, 1450);
@@ -967,12 +1076,13 @@
     if (giftBusy) { giftQueued = true; return; }
     giftBusy = true;
     gift.className = "gift shake";
-    buzz(15);
+    buzz(15); Sound.play("rustle");
     setTimeout(() => {
       gift.className = "gift open";
       const r = gift.getBoundingClientRect(), cx = r.left + r.width / 2, top = r.top + r.height * .35;
       const last = giftIndex === WRAPS.length - 1;
       buzz(last ? [40, 50, 40, 50, 120] : [30]);
+      if (last) { Sound.play("boom", .9); Sound.play("chime"); } else Sound.play("pop");
       burst(cx, top, last ? 200 : 80, last ? 1.2 : .75);
       if (last) {
         sparkle(r);
