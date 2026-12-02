@@ -433,6 +433,27 @@
 <script>
 (() => {
   const NS = "http://www.w3.org/2000/svg";
+
+  /* ---------- phone vibration ----------
+     Android: the Vibration API plays full patterns.
+     iPhone has no Vibration API; on iOS 18+ Safari, toggling a hidden switch gives a single haptic tick
+     (only while handling a tap), so patterns become one tick there. */
+  const canVibrate = typeof navigator.vibrate === "function";
+  const hapticLabel = (() => {
+    if (canVibrate) return null;
+    const box = document.createElement("div");
+    box.setAttribute("aria-hidden", "true");
+    box.style.cssText = "position:fixed;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;left:-10px;top:0";
+    box.innerHTML = '<input type="checkbox" switch id="hapticSwitch" tabindex="-1"><label for="hapticSwitch"></label>';
+    document.body.appendChild(box);
+    return box.querySelector("label");
+  })();
+  function buzz(pattern) {
+    try {
+      if (canVibrate) navigator.vibrate(pattern);
+      else if (hapticLabel) hapticLabel.click();
+    } catch (e) { /* vibration is a nice extra; never let it break the card */ }
+  }
   // phones and tablets get a lighter drawing (fewer seed dots) so the bloom stays smooth
   const SMALL = matchMedia("(hover: none), (max-width: 700px)").matches;
   const el = (tag, attrs, parent) => {
@@ -552,6 +573,7 @@
   function openCard() {
     if (card.classList.contains("open")) return;
     card.classList.add("open");
+    buzz(20);
     room.classList.add("card-open-state");
     // the birthday page starts its sunflower storm while the cover swings open
     setTimeout(() => enter(0), 550);
@@ -560,6 +582,7 @@
   function closeCard() {
     if (closing) return;
     closing = true;
+    buzz([25, 40, 25]);
     setReady(false);
     // petals shake loose as the card begins to close; the field stays until the cover is shut
     const cr = card.getBoundingClientRect();
@@ -571,6 +594,7 @@
     }, 350);
     setTimeout(() => {
       card.classList.remove("settle"); void card.offsetWidth; card.classList.add("settle");
+      buzz(35);
       sparkle(document.getElementById("coverFlower").getBoundingClientRect());
       rain = false;
       witherField();
@@ -593,6 +617,7 @@
   function goTo(i) {
     if (turning || i < 0 || i > LAST || i === page) return;
     turning = true; setReady(false);
+    buzz(12);
     const from = pages[page], to = pages[i];
     if (i > page) { to.classList.add("current"); from.classList.remove("current"); from.classList.add("turn-out"); }
     else to.classList.add("turn-in");
@@ -609,6 +634,7 @@
     const pg = pages[i]; pg.classList.remove("go"); void pg.offsetWidth; pg.classList.add("go");
     const r = card.getBoundingClientRect(), cx = r.left + r.width / 2;
     if (i === 0) {
+      setTimeout(() => buzz([70, 60, 40, 380, 50, 520, 60]), 150);
       rain = true;
       growField();
       setTimeout(() => burst(cx, r.top + r.height * .45, 150, 1.1), 150);
@@ -625,6 +651,7 @@
   function blowCandles() {
     if (!cakeLit) return;
     cakeLit = false; setReady(false);
+    buzz([30, 50, 90, 220, 50, 160, 50]);
     cake.classList.add("out");
     cakeMsg.textContent = "Your wish is on its way 🌻";
     const r = cake.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * .25;
@@ -907,6 +934,7 @@
     setTimeout(() => room.classList.remove("unwrapped"), 450);
     setTimeout(() => {
       gift.className = "gift lidon";
+      setTimeout(() => buzz([20, 30, 45]), 450);
       const r = gift.getBoundingClientRect();
       setTimeout(() => { sparkle(r); burst(r.left + r.width / 2, r.top + r.height * .35, 40, .5); giftMsg.style.opacity = 1; }, 450);
     }, 1450);
@@ -939,10 +967,12 @@
     if (giftBusy) { giftQueued = true; return; }
     giftBusy = true;
     gift.className = "gift shake";
+    buzz(15);
     setTimeout(() => {
       gift.className = "gift open";
       const r = gift.getBoundingClientRect(), cx = r.left + r.width / 2, top = r.top + r.height * .35;
       const last = giftIndex === WRAPS.length - 1;
+      buzz(last ? [40, 50, 40, 50, 120] : [30]);
       burst(cx, top, last ? 200 : 80, last ? 1.2 : .75);
       if (last) {
         sparkle(r);
